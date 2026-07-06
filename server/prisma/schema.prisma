@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DirectiveCategory {
+  LABELING
+  MANUFACTURING
+  CLINICAL_TRIALS
+  POST_MARKET
+  SAFETY_ALERT
+  GUIDANCE
+  REGISTRATION
+  PHARMACOVIGILANCE
+}
+
+enum Severity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFORMATIONAL
+}
+
+enum DirectiveStatus {
+  DRAFT
+  ACTIVE
+  UNDER_REVIEW
+  SUPERSEDED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum Priority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum ActionItemStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  ESCALATED
+  DISMISSED
+}
+
+model RegulatoryAuthority {
+  id               String   @id @default(uuid())
+  name             String
+  abbreviation     String   @unique
+  country          String
+  region           String?
+  jurisdictionCode String?  @map("jurisdiction_code")
+  contactEmail     String?  @map("contact_email")
+  websiteUrl       String?  @map("website_url")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  directives ComplianceDirective[]
+
+  @@map("regulatory_authorities")
+}
+
+model ComplianceDirective {
+  id              String            @id @default(uuid())
+  authorityId     String            @map("authority_id")
+  referenceNumber String?           @map("reference_number")
+  title           String
+  description     String?           @db.Text
+  category        DirectiveCategory
+  severity        Severity
+  issuedDate      DateTime?         @map("issued_date")
+  effectiveDate   DateTime?         @map("effective_date")
+  expirationDate  DateTime?         @map("expiration_date")
+  status          DirectiveStatus
+  documentUrl     String?           @map("document_url")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  authority   RegulatoryAuthority @relation(fields: [authorityId], references: [id])
+  actionItems ActionItem[]
+
+  @@map("compliance_directives")
+}
+
+model ActionItem {
+  id              String           @id @default(uuid())
+  directiveId     String           @map("directive_id")
+  title           String
+  description     String?          @db.Text
+  priority        Priority
+  status          ActionItemStatus
+  assignee        String?
+  dueDate         DateTime?        @map("due_date")
+  completedDate   DateTime?        @map("completed_date")
+  resolutionNotes String?          @map("resolution_notes") @db.Text
+  flagged         Boolean          @default(false)
+  flagReason      String?          @map("flag_reason")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  directive ComplianceDirective @relation(fields: [directiveId], references: [id])
+
+  @@map("action_items")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  action      String
+  field       String?
+  oldValue    String?  @map("old_value")
+  newValue    String?  @map("new_value")
+  performedBy String   @map("performed_by")
+  timestamp   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}

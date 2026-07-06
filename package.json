@@ -1,0 +1,20 @@
+{
+  "name": "artixio-regulatory-triage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Regulatory Intelligence Triage Pipeline — Full-stack application for viewing, triaging, and managing regulatory compliance updates",
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "db:generate": "cd server && npx prisma generate",
+    "db:push": "cd server && npx prisma db push",
+    "db:seed": "cd server && npx prisma db seed",
+    "db:setup": "npm run db:generate && npm run db:push && npm run db:seed",
+    "setup": "npm run install:all && npm run db:setup"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
